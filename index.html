@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Travel Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Prompt', sans-serif; }
+  body { background-color: #e2e8f0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+
+  /* กรอบมือถือจำลอง พื้นหลังสีขาว */
+  .phone-frame {
+    width: 100%; max-width: 414px; height: 100vh; max-height: 850px;
+    background-color: #ffffff; color: #0f172a;
+    display: flex; flex-direction: column; position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12); overflow: hidden;
+  }
+
+  /* Header ด้านบน */
+  .chat-header {
+    background-color: #ffffff; padding: 14px 16px;
+    display: flex; align-items: center;
+    border-bottom: 1px solid #e2e8f0; z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-title { font-size: 17px; font-weight: 600; color: #0f172a; }
+
+  /* พื้นที่แชทสีขาว */
+  .chat-body {
+    flex: 1; padding: 14px; overflow-y: auto;
+    background-color: #ffffff;
+    display: flex; flex-direction: column; gap: 14px;
+    scroll-behavior: smooth;
+  }
+  .chat-body::-webkit-scrollbar { width: 4px; }
+  .chat-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  /* กล่องข้อความ */
+  .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.bot { justify-content: flex-start; align-items: flex-start; }
+
+  /* โปรไฟล์หุ่นยนต์วงกลมสีน้ำเงิน */
+  .bot-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+  }
+  .bot-avatar svg { width: 22px; height: 22px; }
+
+  .bubble {
+    padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.45;
+    max-width: 75%; word-wrap: break-word;
+  }
+  .user .bubble { background-color: #06c755; color: #ffffff; font-weight: 500; border-bottom-right-radius: 4px; }
+  .bot .bubble { background-color: #f1f5f9; color: #0f172a; border-top-left-radius: 4px; }
+  .time { font-size: 10px; color: #94a3b8; margin-bottom: 2px; }
+
+  /* การ์ดสถานที่ท่องเที่ยว (Carousel) */
+  .carousel-wrapper {
+    display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;
+    max-width: calc(100% - 44px);
+  }
+  .carousel-wrapper::-webkit-scrollbar { height: 5px; }
+  .carousel-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+  .tour-card {
+    min-width: 235px; max-width: 235px; background: #ffffff; color: #0f172a;
+    border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .tour-img-box { position: relative; width: 100%; height: 150px; }
+  .tour-img-box img { width: 100%; height: 100%; object-fit: cover; }
+  .badge-country {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(15, 23, 42, 0.78); color: #fff;
+    font-size: 11px; padding: 3px 9px; border-radius: 12px; font-weight: 500;
+  }
+  .badge-price {
+    position: absolute; bottom: 10px; right: 10px;
+    background: #fff; color: #0f172a;
+    font-size: 12px; padding: 3px 10px; border-radius: 12px; font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+
+  .tour-info { padding: 12px; flex: 1; }
+  .tour-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; color: #0f172a; }
+  .tour-desc { font-size: 12px; color: #64748b; line-height: 1.4; }
+  .tour-btn {
+    width: 100%; padding: 12px; border: none; border-top: 1px solid #f1f5f9;
+    background: #ffffff; color: #2563eb; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: 0.2s;
+  }
+  .tour-btn:hover { background: #eff6ff; }
+
+  /* แถบพิมพ์ข้อความ */
+  .input-bar {
+    background-color: #ffffff; padding: 8px 12px;
+    display: flex; align-items: center;
+    border-top: 1px solid #e2e8f0;
+  }
+  .input-bar input {
+    width: 100%; background: #f1f5f9; border: 1px solid #e2e8f0; color: #0f172a;
+    padding: 10px 16px; border-radius: 20px; font-size: 14px; outline: none;
+  }
+  .input-bar input:focus { border-color: #94a3b8; background: #ffffff; }
+
+  /* Rich Menu */
+  .rich-menu-panel {
+    background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 100%);
+    color: #1e293b; overflow: hidden;
+    max-height: 0; transition: max-height 0.35s ease;
+  }
+  .rich-menu-panel.open { max-height: 310px; border-top: 1px solid #cbd5e1; }
+
+  .rm-banner {
+    background: linear-gradient(90deg, #dc2626, #ea580c);
+    color: #fff; padding: 10px 14px; text-align: center;
+  }
+  .rm-banner h4 { font-size: 14px; font-weight: 600; }
+  .rm-banner p { font-size: 11px; opacity: 0.9; }
+
+  .rm-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px;
+  }
+  .rm-item {
+    background: #fff; border-radius: 10px; padding: 12px 6px;
+    text-align: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0; transition: transform 0.15s;
+  }
+  .rm-item:active { transform: scale(0.96); }
+  .rm-icon { font-size: 26px; margin-bottom: 4px; }
+  .rm-label { font-size: 12px; font-weight: 600; color: #0f172a; line-height: 1.25; }
+  .rm-tag { font-size: 10px; color: #dc2626; font-weight: 600; margin-top: 2px; }
+
+  /* ปุ่ม MainMenu ด้านล่างสุดตรงกลาง */
+  .bottom-bar {
+    background-color: #f8fafc; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; border-top: 1px solid #e2e8f0; cursor: pointer;
+    user-select: none;
+  }
+  .kb-icon { position: absolute; left: 16px; font-size: 18px; color: #64748b; }
+  .main-menu-btn { font-size: 15px; font-weight: 500; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+
+  /* หน้าต่างจำลอง (Modal Pages) */
+  .page-modal {
+    position: absolute; inset: 0; background: #f8fafc; color: #0f172a;
+    z-index: 50; display: none; flex-direction: column;
+    animation: slideUp 0.25s ease;
+  }
+  .page-modal.active { display: flex; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-header {
+    background: #ffffff; color: #0f172a; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .back-btn { background: none; border: none; color: #0f172a; font-size: 20px; cursor: pointer; }
+  .modal-content { padding: 18px; flex: 1; overflow-y: auto; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff;
+  }
+  .primary-btn {
+    width: 100%; padding: 12px; background: #06c755; color: #fff;
+    border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px;
+  }
+  .primary-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  /* แท็บช่องทางการชำระเงิน */
+  .pay-tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
+  }
+  .pay-tab {
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    padding: 10px 8px; text-align: center; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.2s; color: #334155;
+  }
+  .pay-tab.active {
+    border-color: #2563eb; background: #eff6ff; color: #1d4ed8;
+  }
+  .pay-panel { display: none; }
+  .pay-panel.active { display: block; }
+
+  .qr-box {
+    background: #fff; padding: 18px; border-radius: 14px; text-align: center;
+    border: 1px solid #e2e8f0; margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .qr-frame {
+    width: 190px; height: 190px; margin: 10px auto; padding: 10px;
+    background: #ffffff; border: 2px solid #0284c7; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qr-frame.orange { border-color: #ea580c; }
+  .qr-header-badge {
+    display: inline-block; background: #003d6b; color: #fff;
+    font-size: 12px; font-weight: 600; padding: 4px 14px; border-radius: 6px;
+    margin-bottom: 6px;
+  }
+  .qr-header-badge.orange { background: #ea580c; }
+
+  .bank-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0;
+    margin-bottom: 8px; cursor: pointer;
+  }
+  .bank-item.selected { border-color: #06c755; background: #f0fdf4; }
+
+  /* ส่วนเสริมให้หน้าชำระเงินสมจริงขึ้น */
+  .ssl-badge {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    font-size: 11.5px; font-weight: 500; padding: 6px 10px; border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .copy-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+    font-size: 11px; padding: 3px 10px; border-radius: 12px;
+    cursor: pointer; margin-top: 6px; transition: 0.15s;
+  }
+  .copy-pill:hover { background: #e2e8f0; }
+  .qr-timer {
+    font-size: 11.5px; color: #dc2626; font-weight: 500; margin-top: 6px;
+  }
+  .cc-card-preview {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #1d4ed8 100%);
+    color: #ffffff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+  }
+  .cc-chip {
+    width: 30px; height: 22px; border-radius: 4px;
+    background: linear-gradient(135deg, #fde047, #eab308); margin-bottom: 10px;
+  }
+  .cc-num-display {
+    font-family: monospace; font-size: 15px; letter-spacing: 2px; margin-bottom: 10px;
+  }
+  .cc-meta-display {
+    display: flex; justify-content: space-between; font-size: 11px; opacity: 0.9; text-transform: uppercase;
+  }
+  .pay-overlay {
+    position: absolute; inset: 0; background: rgba(255, 255, 255, 0.95);
+    z-index: 60; display: none; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+  }
+  .pay-overlay.active { display: flex; }
+  .spinner {
+    width: 42px; height: 42px; border: 4px solid #e2e8f0; border-top-color: #06c755;
+    border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .receipt-card {
+    background: #fff; padding: 16px; border-radius: 12px; border-left: 4px solid #06c755;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-top: 14px; display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="header-left">
+      <span style="font-size:22px; color:#0f172a; cursor:pointer;" onclick="showAllTours()">&#8249;</span>
+      <div class="header-title">Smart Travel Bot</div>
+    </div>
+  </div>
+
+  <!-- พื้นที่แชท -->
+  <div class="chat-body" id="chatBody"></div>
+
+  <!-- ช่องพิมพ์ข้อความ -->
+  <div class="input-bar" id="inputBar">
+    <input type="text" id="userInput" placeholder="พิมพ์ทักทาย ไทย / English / 中文..." onkeypress="if(event.key==='Enter') sendMessage()">
+  </div>
+
+  <!-- Rich Menu -->
+  <div class="rich-menu-panel open" id="richMenu">
+    <div class="rm-banner">
+      <h4 id="rmBannerTitle">🎉 โปรโมชันจองทัวร์สุดคุ้ม!</h4>
+      <p id="rmBannerSub">เลือกเมนูด้านล่างเพื่อจองทัวร์ สแกนจ่าย หรือเช็กใบรับเงิน</p>
+    </div>
+    <div class="rm-grid">
+      <div class="rm-item" onclick="openPage('booking')">
+        <div class="rm-icon">✈️</div>
+        <div class="rm-label" id="rmBookLabel">จองสถานที่<br>ท่องเที่ยว</div>
+        <div class="rm-tag" id="rmBookTag">คลิกจองเลย</div>
+      </div>
+      <div class="rm-item" onclick="openPage('payment')">
+        <div class="rm-icon">📲</div>
+        <div class="rm-label" id="rmPayLabel">สแกนจ่าย<br>ค่าจองทัวร์</div>
+        <div class="rm-tag">PromptPay QR</div>
+      </div>
+      <div class="rm-item" onclick="openPage('receipt')">
+        <div class="rm-icon">🧾</div>
+        <div class="rm-label" id="rmRecLabel">เบอร์โทร /<br>เลขใบรับเงิน</div>
+        <div class="rm-tag">#TR Check</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- แถบ MainMenu -->
+  <div class="bottom-bar" onclick="toggleMenu()">
+    <span class="kb-icon">⌨️</span>
+    <div class="main-menu-btn">MainMenu <span id="menuArrow">▼</span></div>
+  </div>
+
+  <!-- หน้า 1: หน้าจองสถานที่ท่องเที่ยว -->
+  <div class="page-modal" id="page-booking">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closePage()">←</button>
+      <h3 id="titleBooking">จองสถานที่ท่องเที่ยว</h3>
+    </div>
+    <div class="modal-content">
+      <div class="form-group">
+        <label id="lblSelectTour">เลือกแพ็กเกจทัวร์</label>
+        <select id="tourSelect"></select>
+      </div>
+      <div class="form-group">
+        <label id="lblBookName">ชื่อ-นามสกุล ผู้จอง</label>
+        <input type="text" id="bookName" placeholder="เช่น สมชาย ใจดี">
+      </div>
+      <div class="form-group">
+        <label id="lblBookPhone">เบอร์โทรศัพท์ (ใช้สำหรับออกใบรับเงิน)</label>
+        <input type="tel" id="bookPhone" placeholder="เช่น 0812345678">
+      </div>
+      <div class="form-group">
+        <label id="lblBookDate">วันที่เดินทาง</label>
+        <input type="date" id="bookDate">
+      </div>
+      <button class="primary-btn" id="btnSubmitBooking" onclick="submitBooking()">ยืนยันการจองและรับรหัส #TR</button>
+    </div>
+  </div>
+
+  <!-- หน้า 2: หน้าชำระเงิน -->
+  <div class="page-modal" id="page-payment">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closePage()">←</button>
+      <h3 id="titlePayment">สแกนจ่ายค่าจองท่องเที่ยว</h3>
+    </div>
+    <div class="modal-content">
+      <div class="ssl-badge" id="sslBadgeText">🔒 SSL 256-Bit Encrypted • ระบบรับชำระเงินปลอดภัยมาตรฐานธนาคาร</div>
+      <p id="lblChoosePay" style="font-size:13px; font-weight:600; margin-bottom:8px;">เลือกช่องทางการชำระเงิน:</p>
+      <div class="pay-tabs">
+        <div class="pay-tab active" onclick="switchPayTab('promptpay', this)">📲 PromptPay QR</div>
+        <div class="pay-tab" onclick="switchPayTab('truemoney', this)">🧡 TrueMoney Wallet</div>
+        <div class="pay-tab" id="tabCredit" onclick="switchPayTab('credit', this)">💳 บัตรเครดิต / เดบิต</div>
+        <div class="pay-tab" onclick="switchPayTab('banking', this)">🏦 Mobile Banking</div>
+      </div>
+
+      <!-- 1. PromptPay QR -->
+      <div class="pay-panel active" id="pay-promptpay">
+        <div class="qr-box">
+          <div class="qr-header-badge">THAI QR PAYMENT • PromptPay</div>
+          <div class="qr-frame" id="qrSlotPromptPay"></div>
+          <p style="font-size:13px; color:#475569;" id="ppAcc">ชื่อบัญชี: <b>Smart Travel Bot Co., Ltd.</b></p>
+          <p style="font-size:12px; color:#64748b;">PromptPay ID: 010-5-56400-889-1</p>
+          <button type="button" class="copy-pill" onclick="copyText('0105564008891', this)">📋 คัดลอก PromptPay ID</button>
+          <p style="font-size:18px; font-weight:600; color:#0284c7; margin-top:8px;" id="ppDeposit">ยอดมัดจำ: 3,000.00 THB</p>
+          <div class="qr-timer" id="qrTimerText">⏳ QR Code หมดอายุใน 14:59 นาที • REF: #TR8899</div>
+        </div>
+      </div>
+
+      <!-- 2. TrueMoney Wallet -->
+      <div class="pay-panel" id="pay-truemoney">
+        <div class="qr-box">
+          <div class="qr-header-badge orange">TrueMoney Wallet QR</div>
+          <div class="qr-frame orange" id="qrSlotTrueMoney"></div>
+          <p style="font-size:13px; color:#475569;" id="tmAcc">บัญชีวอลเล็ท: <b>Smart Travel Bot</b></p>
+          <p style="font-size:12px; color:#64748b;">Wallet ID: 089-999-8888</p>
+          <button type="button" class="copy-pill" onclick="copyText('0899998888', this)">📋 คัดลอกเบอร์วอลเล็ท</button>
+          <p style="font-size:18px; font-weight:600; color:#ea580c; margin-top:8px;" id="tmDeposit">ยอดมัดจำ: 3,000.00 THB</p>
+        </div>
+      </div>
+
+      <!-- 3. Credit Card -->
+      <div class="pay-panel" id="pay-credit">
+        <div class="qr-box" style="text-align:left;">
+          <div class="cc-card-preview">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div class="cc-chip"></div>
+              <span id="ccBrandText" style="font-size:12px; font-weight:600;">VISA / MASTERCARD</span>
+            </div>
+            <div class="cc-num-display" id="ccNumPreview">•••• •••• •••• ••••</div>
+            <div class="cc-meta-display">
+              <span id="ccNamePreview">CARDHOLDER NAME</span>
+              <span id="ccExpPreview">MM/YY</span>
+            </div>
+          </div>
+          <p style="font-weight:600; color:#1d4ed8; margin-bottom:10px;" id="ccTitle">ชำระผ่านบัตรเครดิต / เดบิต (Visa / Mastercard)</p>
+          <div class="form-group">
+            <label id="ccNum">หมายเลขบัตร 16 หลัก</label>
+            <input type="text" id="ccCardNumInput" placeholder="4532 - 8910 - 2345 - 8899" maxlength="19" oninput="updateCardPreview()">
+          </div>
+          <div class="form-group">
+            <label id="ccHolderLbl">ชื่อบนบัตร (Cardholder Name)</label>
+            <input type="text" id="ccHolderInput" placeholder="SOMCHAI JAIDEE" oninput="updateCardPreview()">
+          </div>
+          <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1;">
+              <label id="ccExp">วันหมดอายุ (MM/YY)</label>
+              <input type="text" id="ccExpInput" placeholder="12/28" maxlength="5" oninput="updateCardPreview()">
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>CVV</label>
+              <input type="password" id="ccCvvInput" placeholder="•••" maxlength="3">
+            </div>
+          </div>
+          <p style="font-size:15px; font-weight:600; color:#0f172a;" id="ccDeposit">ยอดตัดบัตร: 3,000.00 THB</p>
+        </div>
+      </div>
+
+      <!-- 4. Mobile Banking -->
+      <div class="pay-panel" id="pay-banking">
+        <div style="margin-bottom:14px;">
+          <div class="bank-item selected" onclick="selectBank(this, 'K PLUS (098-1-23456-7)', '0981234567')">
+            <div>
+              <div>🟢 <b>K PLUS</b> (Kasikornbank)</div>
+              <div style="font-size:11px; color:#64748b; margin-left:22px;">Acc: 098-1-23456-7 • บจก. สมาร์ท ทราเวล บอท</div>
+            </div>
+            <span style="color:#06c755; font-weight:600;">✓</span>
+          </div>
+          <div class="bank-item" onclick="selectBank(this, 'SCB EASY (405-2-98765-4)', '4052987654')">
+            <div>
+              <div>🟣 <b>SCB EASY</b> (Siam Commercial Bank)</div>
+              <div style="font-size:11px; color:#64748b; margin-left:22px;">Acc: 405-2-98765-4 • บจก. สมาร์ท ทราเวล บอท</div>
+            </div>
+            <span style="color:#cbd5e1;">●</span>
+          </div>
+          <div class="bank-item" onclick="selectBank(this, 'Krungthai NEXT (678-0-11223-3)', '6780112233')">
+            <div>
+              <div>🔵 <b>Krungthai NEXT</b> (Krungthai Bank)</div>
+              <div style="font-size:11px; color:#64748b; margin-left:22px;">Acc: 678-0-11223-3 • บจก. สมาร์ท ทราเวล บอท</div>
+            </div>
+            <span style="color:#cbd5e1;">●</span>
+          </div>
+          <div class="bank-item" onclick="selectBank(this, 'Bangkok Bank (101-8-44556-6)', '1018445566')">
+            <div>
+              <div>🔷 <b>Bangkok Bank</b></div>
+              <div style="font-size:11px; color:#64748b; margin-left:22px;">Acc: 101-8-44556-6 • บจก. สมาร์ท ทราเวล บอท</div>
+            </div>
+            <span style="color:#cbd5e1;">●</span>
+          </div>
+          <div style="text-align:center;">
+            <button type="button" class="copy-pill" id="copyBankBtn" onclick="copyText(selectedBankAcc, this)">📋 คัดลอกเลขที่บัญชีธนาคาร (098-1-23456-7)</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btnConfirmPay" onclick="confirmPayment()">แจ้งชำระเงินเรียบร้อยแล้ว (3,000.00 บาท)</button>
+    </div>
+
+    <!-- หน้าจอโหลดตรวจสอบยอดโอนกับธนาคาร -->
+    <div class="pay-overlay" id="payOverlay">
+      <div class="spinner"></div>
+      <h4 id="payOverlayTitle" style="font-size:16px; color:#0f172a; margin-bottom:6px;">กำลังตรวจสอบยอดชำระเงินกับธนาคาร...</h4>
+      <p id="payOverlaySub" style="font-size:13px; color:#64748b;">กรุณารอสักครู่ ระบบกำลังบันทึกสลิปลง Google Sheets</p>
+    </div>
+  </div>
+
+  <!-- หน้า 3: เบอร์โทร / เลขใบรับเงิน -->
+  <div class="page-modal" id="page-receipt">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closePage()">←</button>
+      <h3 id="titleReceipt">เบอร์โทร / เลขใบรับเงิน #TR</h3>
+    </div>
+    <div class="modal-content">
+      <p id="recHint" style="font-size:13px; color:#475569; margin-bottom:12px;">
+        กรอกเบอร์โทรศัพท์หรือรหัสใบรับเงิน (เช่น <b>0812345678</b> หรือ <b>TR8899</b>) เพื่อตรวจสอบสถานะการจอง
+      </p>
+      <div class="form-group">
+        <label id="lblSearchRec">เบอร์โทร / เลขใบรับเงิน</label>
+        <input type="text" id="searchReceiptInput" placeholder="0812345678 / #TR...">
+      </div>
+      <button class="primary-btn" id="btnCheckRec" onclick="checkReceipt()">ค้นหาใบรับเงิน</button>
+
+      <div class="receipt-card" id="receiptResult">
+        <h4 id="recFoundTitle" style="color:#06c755; margin-bottom:6px;">✅ พบข้อมูลใบรับเงินอิเล็กทรอนิกส์</h4>
+        <p style="font-size:13px;"><b id="recLblCode">เลขที่ใบรับเงิน:</b> <span id="resCode">#TR8899</span></p>
+        <p style="font-size:13px;"><b id="recLblTour">แพ็กเกจ:</b> <span id="resTour">ทัวร์ปักกิ่ง กำแพงเมืองจีน</span></p>
+        <p style="font-size:13px;"><b id="recLblPhone">เบอร์ติดต่อ:</b> <span id="resPhone">081-234-5678</span></p>
+        <p style="font-size:13px;"><b id="recLblMethod">ช่องทางชำระ:</b> <span id="resMethod">PromptPay QR</span></p>
+        <p style="font-size:13px;"><b id="recLblStatus">สถานะ:</b> <span id="resStatus" style="color:#16a34a; font-weight:600;">ชำระเงินมัดจำแล้ว</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 📍 ตำแหน่งคำสั่งที่ 1: ลิงก์เชื่อมต่อ Google Sheets (Google Apps Script)
+  // =========================================================================
+  const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbyeaiPQvT5R0t0-USv82UgmYf99FMd6QGz3D4EnS5HV8deBoeDN40WTcCMYW9h3B8Bsfw/exec";
+
+  // =========================================================================
+  // 📍 ตำแหน่งคำสั่งที่ 2: ฟังก์ชันส่งข้อมูลไปบันทึกใน Google Sheets (POST)
+  // =========================================================================
+  function sendToGoogleSheet(payload) {
+    if (!GOOGLE_SHEET_URL) return;
+    fetch(GOOGLE_SHEET_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(err => console.error("Google Sheet Sync Error:", err));
+  }
+
+  const chatBody = document.getElementById('chatBody');
+  let currentLang = 'th';
+  let selectedPayMethod = 'PromptPay QR';
+  let selectedBankAcc = '0981234567';
+  let qrCountdownSec = 899;
+  let qrTimerInterval = null;
+  let lastReceipt = {
+    code: '#TR8899',
+    tour: 'ทัวร์ปักกิ่ง กำแพงเมืองจีน',
+    phone: '0812345678',
+    method: 'PromptPay QR',
+    status: 'ชำระเงินมัดจำแล้ว'
+  };
+
+  function generateQRSVG(color, seedOffset) {
+    const size = 21;
+    let rects = '';
+    const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (isFinder(r, c)) continue;
+        const hash = ((r * 31 + c * 17 + seedOffset) * 13) % 7;
+        if (hash === 0 || hash === 2 || hash === 5) {
+          rects += `<rect x="${c * 10}" y="${r * 10}" width="10" height="10" fill="${color}"/>`;
+        }
+      }
+    }
+
+    const finder = (x, y) => `
+      <rect x="${x}" y="${y}" width="70" height="70" fill="${color}"/>
+      <rect x="${x + 10}" y="${y + 10}" width="50" height="50" fill="#ffffff"/>
+      <rect x="${x + 20}" y="${y + 20}" width="30" height="30" fill="${color}"/>
+    `;
+
+    return `
+      <svg viewBox="0 0 210 210" width="166" height="166" xmlns="http://www.w3.org/2000/svg">
+        <rect width="210" height="210" fill="#ffffff"/>
+        ${finder(0, 0)}
+        ${finder(140, 0)}
+        ${finder(0, 140)}
+        ${rects}
+        <rect x="85" y="85" width="40" height="40" rx="6" fill="#ffffff"/>
+        <circle cx="105" cy="105" r="15" fill="${color}"/>
+        <text x="105" y="110" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">฿</text>
+      </svg>
+    `;
+  }
+
+  const botAvatarHTML = `
+    <div class="bot-avatar">
+      <svg viewBox="0 0 24 24" fill="none">
+        <line x1="12" y1="2" x2="12" y2="5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="2" r="1.5" fill="#f97316"/>
+        <rect x="4" y="6" width="16" height="12" rx="4" fill="#ffffff"/>
+        <circle cx="9" cy="11.5" r="1.6" fill="#2563eb"/>
+        <circle cx="15" cy="11.5" r="1.6" fill="#2563eb"/>
+        <path d="M9.5 14.8C10.3 15.5 13.7 15.5 14.5 14.8" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round"/>
+        <rect x="2" y="10" width="2" height="4" rx="1" fill="#ffffff"/>
+        <rect x="20" y="10" width="2" height="4" rx="1" fill="#ffffff"/>
+        <circle cx="17.5" cy="17.5" r="2.2" fill="#f97316"/>
+      </svg>
+    </div>
+  `;
+
+  // ข้อความครบ 3 ภาษา (ไทย / อังกฤษ / จีน)
+  const i18n = {
+    th: {
+      greeting: "สวัสดีครับ ยินดีต้อนรับสู่ Smart Travel Bot 😊 เรามีแพ็กเกจทัวร์ทั้งในไทย จีน เกาหลี ญี่ปุ่น ฮ่องกง และไต้หวัน เลือกดูด้านล่างได้เลยครับ",
+      btnText: "สนใจจองทัวร์นี้",
+      rmBannerTitle: "🎉 โปรโมชันจองทัวร์สุดคุ้ม!",
+      rmBannerSub: "เลือกเมนูด้านล่างเพื่อจองทัวร์ สแกนจ่าย หรือเช็กใบรับเงิน",
+      rmBook: "จองสถานที่<br>ท่องเที่ยว",
+      rmBookTag: "คลิกจองเลย",
+      rmPay: "สแกนจ่าย<br>ค่าจองทัวร์",
+      rmRec: "เบอร์โทร /<br>เลขใบรับเงิน",
+      titleBooking: "จองสถานที่ท่องเที่ยว",
+      lblSelectTour: "เลือกแพ็กเกจทัวร์",
+      lblBookName: "ชื่อ-นามสกุล ผู้จอง",
+      phBookName: "เช่น สมชาย ใจดี",
+      lblBookPhone: "เบอร์โทรศัพท์ (ใช้สำหรับออกใบรับเงิน)",
+      phBookPhone: "เช่น 0812345678",
+      lblBookDate: "วันที่เดินทาง",
+      btnSubmitBooking: "ยืนยันการจองและรับรหัส #TR",
+      defaultCustomer: "คุณลูกค้า",
+      userBookMsg: (tour) => `จองทัวร์: ${tour}`,
+      botBookReply: (name, code, phone) => `
+        ✅ <b>บันทึกการจองสำเร็จ!</b><br>
+        คุณ: ${name}<br>
+        รหัสใบรับเงิน: <b>${code}</b><br>
+        เบอร์โทร: ${phone}<br><br>
+        ข้อมูลถูกส่งเข้า Google Sheets เรียบร้อยแล้ว กด <b>MainMenu</b> เลือก "สแกนจ่าย" ได้เลยครับ
+      `,
+      titlePayment: "สแกนจ่ายค่าจองท่องเที่ยว",
+      lblChoosePay: "เลือกช่องทางการชำระเงิน:",
+      tabCredit: "💳 บัตรเครดิต / เดบิต",
+      depositText: "ยอดมัดจำ: 3,000.00 บาท",
+      ccTitle: "ชำระผ่านบัตรเครดิต / เดบิต (Visa / Mastercard)",
+      ccNum: "หมายเลขบัตร 16 หลัก",
+      ccExp: "วันหมดอายุ (MM/YY)",
+      ccDeposit: "ยอดตัดบัตร: 3,000.00 บาท",
+      btnConfirmPay: "แจ้งชำระเงินเรียบร้อยแล้ว (3,000.00 บาท)",
+      userPayMsg: (method) => `แจ้งชำระเงินผ่าน ${method}`,
+      botPayReply: (method, code, txn) => `💸 <b>ตรวจสอบยอดโอนสำเร็จ!</b><br>ช่องทาง: <b>${method}</b><br>เลขอ้างอิงสลิป: <b>${txn}</b><br>อัปเดตสถานะรหัส <b>${code}</b> ใน Google Sheets เรียบร้อยแล้วครับ!`,
+      titleReceipt: "เบอร์โทร / เลขใบรับเงิน #TR",
+      recHint: "กรอกเบอร์โทรศัพท์หรือรหัสใบรับเงิน (เช่น <b>0812345678</b> หรือ <b>TR8899</b>) เพื่อตรวจสอบสถานะการจอง",
+      lblSearchRec: "เบอร์โทร / เลขใบรับเงิน",
+      btnCheckRec: "ค้นหาใบรับเงิน",
+      recFoundTitle: "✅ พบข้อมูลใบรับเงินอิเล็กทรอนิกส์",
+      recLblCode: "เลขที่ใบรับเงิน:",
+      recLblTour: "แพ็กเกจ:",
+      recLblPhone: "เบอร์ติดต่อ:",
+      recLblMethod: "ช่องทางชำระ:",
+      recLblStatus: "สถานะ:",
+      resStatus: "ชำระเงินมัดจำแล้ว",
+      cards: [
+        { tag: "CN จีน • ปักกิ่ง", price: "15,900 ฿", title: "ทัวร์ปักกิ่ง กำแพงเมืองจีน", desc: "1 ใน 7 สิ่งมหัศจรรย์ของโลก สิ่งก่อสร้างยิ่งใหญ่ระดับตำนาน", img: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=500&q=80" },
+        { tag: "CN จีน • ปักกิ่ง", price: "16,500 ฿", title: "พระราชวังต้องห้าม ปักกิ่ง", desc: "พระราชวังโบราณใจกลางเมือง สถาปัตยกรรมสุดอลังการ", img: "https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?w=500&q=80" },
+        { tag: "TH ไทย • เชียงใหม่", price: "4,500 ฿", title: "เชียงใหม่ ดอยอินทนนท์", desc: "สัมผัสอากาศหนาว ชมทะเลหมอกและพระมหาธาตุคู่บนยอดดอย", img: "https://images.unsplash.com/photo-1528181304800-259b08848526?w=500&q=80" },
+        { tag: "TH ไทย • พัทยา", price: "3,200 ฿", title: "พัทยา เกาะล้าน ทะเลใส", desc: "ดำน้ำดูปะการัง หาดทรายขาวน้ำใสใกล้กรุงเทพฯ", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500&q=80" },
+        { tag: "TH ไทย • สุราษฎร์ฯ", price: "6,900 ฿", title: "เกาะสมุย หมู่เกาะอ่างทอง", desc: "สวรรค์แห่งอ่าวไทย พักรีสอร์ทติดทะเลและล่องเรือชมเกาะ", img: "https://images.unsplash.com/photo-1537956965359-7573183d1f57?w=500&q=80" },
+        { tag: "TH ไทย • ชลบุรี", price: "2,500 ฿", title: "เกาะสีชัง ชลบุรี", desc: "เที่ยวเกาะสุดคลาสสิก สะพานอัษฎางค์ ช่องเขาขาด น้ำทะเลสีคราม", img: "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=500&q=80" },
+        { tag: "KR เกาหลี • โซล", price: "18,900 ฿", title: "เกาหลี โซล พระราชวังเคียงบกกุง", desc: "เช็กอินแลนด์มาร์กกรุงโซล ใส่ชุดฮันบก ช้อปปิ้งเมียงดง", img: "https://images.unsplash.com/photo-1538485399081-7191377e8241?w=500&q=80" },
+        { tag: "HK ฮ่องกง", price: "17,500 ฿", title: "ฮ่องกง ดิสนีย์แลนด์ & วิคตอเรียพีค", desc: "ไหว้พระขอพรวัดดัง ชมวิวอ่าววิคตอเรีย และสนุกกับดิสนีย์แลนด์", img: "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=500&q=80" },
+        { tag: "JP ญี่ปุ่น • โตเกียว", price: "25,900 ฿", title: "ญี่ปุ่น โตเกียว ภูเขาไฟฟูจิ", desc: "ชมวิวภูเขาไฟฟูจิ แช่ออนเซ็น ช้อปปิ้งชินจูกุและวัดอาซากุสะ", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500&q=80" },
+        { tag: "TW ไต้หวัน • ไทเป", price: "14,900 ฿", title: "ไต้หวัน ไทเป หมู่บ้านโบราณจิ่วเฟิ่น", desc: "เดินเล่นโคมแดงจิ่วเฟิ่น ชมตึกไทเป 101 และชิมชานมไข่มุกต้นตำรับ", img: "https://images.unsplash.com/photo-1470004914212-05527e49370b?w=500&q=80" }
+      ]
+    },
+    en: {
+      greeting: "Hello! Welcome to Smart Travel Bot 😊 We offer tour packages across Thailand, China, Korea, Japan, Hong Kong, and Taiwan. Explore below!",
+      btnText: "Book This Tour",
+      rmBannerTitle: "🎉 Special Travel Deals!",
+      rmBannerSub: "Select a menu below to book, pay, or check your receipt",
+      rmBook: "Book<br>Tour",
+      rmBookTag: "Book Now",
+      rmPay: "Scan to<br>Pay QR",
+      rmRec: "Phone /<br>Receipt #TR",
+      titleBooking: "Book Tour Package",
+      lblSelectTour: "Select Tour Package",
+      lblBookName: "Full Name",
+      phBookName: "e.g. John Smith",
+      lblBookPhone: "Phone Number (for Receipt)",
+      phBookPhone: "e.g. 0812345678",
+      lblBookDate: "Travel Date",
+      btnSubmitBooking: "Confirm Booking & Get #TR Code",
+      defaultCustomer: "Valued Customer",
+      userBookMsg: (tour) => `Book Tour: ${tour}`,
+      botBookReply: (name, code, phone) => `
+        ✅ <b>Booking Confirmed!</b><br>
+        Customer: ${name}<br>
+        Receipt Code: <b>${code}</b><br>
+        Phone: ${phone}<br><br>
+        Your booking has been saved to Google Sheets. Open <b>MainMenu</b> and select "Scan to Pay QR" to complete your deposit.
+      `,
+      titlePayment: "Tour Deposit Payment",
+      lblChoosePay: "Select Payment Method:",
+      tabCredit: "💳 Credit / Debit Card",
+      depositText: "Deposit Amount: 3,000.00 THB",
+      ccTitle: "Pay via Credit / Debit Card (Visa / Mastercard)",
+      ccNum: "16-Digit Card Number",
+      ccExp: "Expiry Date (MM/YY)",
+      ccDeposit: "Charge Amount: 3,000.00 THB",
+      btnConfirmPay: "Confirm Payment Completed (3,000.00 THB)",
+      userPayMsg: (method) => `Payment submitted via ${method}`,
+      botPayReply: (method, code, txn) => `💸 <b>Payment Verified!</b><br>Method: <b>${method}</b><br>Transaction Ref: <b>${txn}</b><br>Receipt <b>${code}</b> has been updated in Google Sheets.`,
+      titleReceipt: "Phone / Receipt #TR Check",
+      recHint: "Enter your phone number or receipt code (e.g. <b>0812345678</b> or <b>TR8899</b>) to check booking status.",
+      lblSearchRec: "Phone Number / Receipt Code",
+      btnCheckRec: "Search Receipt",
+      recFoundTitle: "✅ Electronic Receipt Found",
+      recLblCode: "Receipt No:",
+      recLblTour: "Package:",
+      recLblPhone: "Phone:",
+      recLblMethod: "Payment Method:",
+      recLblStatus: "Status:",
+      resStatus: "Deposit Paid",
+      cards: [
+        { tag: "CN China • Beijing", price: "15,900 ฿", title: "Beijing Great Wall Tour", desc: "One of the 7 Wonders of the World. Legendary ancient architecture.", img: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=500&q=80" },
+        { tag: "CN China • Beijing", price: "16,500 ฿", title: "The Forbidden City", desc: "Imperial palace in the heart of Beijing with magnificent history.", img: "https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?w=500&q=80" },
+        { tag: "TH Thailand • Chiang Mai", price: "4,500 ฿", title: "Chiang Mai Doi Inthanon", desc: "Experience cool mountain mist and the twin royal pagodas.", img: "https://images.unsplash.com/photo-1528181304800-259b08848526?w=500&q=80" },
+        { tag: "TH Thailand • Pattaya", price: "3,200 ฿", title: "Pattaya & Koh Larn Beach", desc: "Crystal clear waters, white sandy beaches, and snorkeling.", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500&q=80" },
+        { tag: "TH Thailand • Samui", price: "6,900 ฿", title: "Koh Samui Island Paradise", desc: "Beachfront resort stay and Ang Thong Marine Park boat tour.", img: "https://images.unsplash.com/photo-1537956965359-7573183d1f57?w=500&q=80" },
+        { tag: "TH Thailand • Chonburi", price: "2,500 ฿", title: "Koh Sichang Island", desc: "Historic Asdang Bridge and scenic turquoise ocean cliffs.", img: "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=500&q=80" },
+        { tag: "KR Korea • Seoul", price: "18,900 ฿", title: "Seoul Gyeongbokgung Palace", desc: "Wear traditional Hanbok and shop in vibrant Myeongdong.", img: "https://images.unsplash.com/photo-1538485399081-7191377e8241?w=500&q=80" },
+        { tag: "HK Hong Kong", price: "17,500 ฿", title: "Hong Kong Disneyland & Victoria Peak", desc: "Panoramic skyline views and magical theme park adventures.", img: "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=500&q=80" },
+        { tag: "JP Japan • Tokyo", price: "25,900 ฿", title: "Tokyo & Mount Fuji Tour", desc: "Iconic Mt. Fuji views, relaxing Onsen, and Tokyo city tour.", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500&q=80" },
+        { tag: "TW Taiwan • Taipei", price: "14,900 ฿", title: "Taipei & Jiufen Old Street", desc: "Lantern-lit alleyways of Jiufen, Taipei 101, and night markets.", img: "https://images.unsplash.com/photo-1470004914212-05527e49370b?w=500&q=80" }
+      ]
+    },
+    zh: {
+      greeting: "您好！欢迎来到 Smart Travel Bot 😊 我们提供泰国、中国、韩国、日本、香港和台湾的精选旅游套餐，请在下方选择！",
+      btnText: "立即预订此行程",
+      rmBannerTitle: "🎉 超值旅游优惠套餐！",
+      rmBannerSub: "点击下方菜单进行预订、扫码支付或查询电子收据",
+      rmBook: "预订<br>旅游套餐",
+      rmBookTag: "立即预订",
+      rmPay: "扫码支付<br>预订定金",
+      rmRec: "手机号 /<br>收据编号",
+      titleBooking: "预订旅游套餐",
+      lblSelectTour: "选择旅游套餐",
+      lblBookName: "预订人姓名",
+      phBookName: "例如：王小明",
+      lblBookPhone: "手机号码（用于生成电子收据）",
+      phBookPhone: "例如：0812345678",
+      lblBookDate: "出发日期",
+      btnSubmitBooking: "确认预订并获取编号 #TR",
+      defaultCustomer: "尊贵的客户",
+      userBookMsg: (tour) => `预订套餐：${tour}`,
+      botBookReply: (name, code, phone) => `
+        ✅ <b>预订成功！</b><br>
+        姓名：${name}<br>
+        收据编号：<b>${code}</b><br>
+        联系电话：${phone}<br><br>
+        您的预订信息已同步至 Google Sheets，请点击底部 <b>MainMenu</b> 选择“扫码支付”完成定金支付。
+      `,
+      titlePayment: "扫码支付旅游定金",
+      lblChoosePay: "请选择支付方式：",
+      tabCredit: "💳 信用卡 / 借记卡",
+      depositText: "定金金额：3,000.00 泰铢",
+      ccTitle: "信用卡 / 借记卡支付 (Visa / Mastercard)",
+      ccNum: "16位银行卡号",
+      ccExp: "有效期 (MM/YY)",
+      ccDeposit: "扣款金额：3,000.00 泰铢",
+      btnConfirmPay: "我已完成支付 (3,000.00 泰铢)",
+      userPayMsg: (method) => `已通过 ${method} 完成付款通知`,
+      botPayReply: (method, code, txn) => `💸 <b>收款核验成功！</b><br>支付方式：<b>${method}</b><br>交易流水号：<b>${txn}</b><br>编号 <b>${code}</b> 的状态已同步至 Google Sheets！`,
+      titleReceipt: "手机号 / 收据编号 #TR 查询",
+      recHint: "请输入您的手机号码或收据编号（例如 <b>0812345678</b> 或 <b>TR8899</b>）查询预订状态。",
+      lblSearchRec: "手机号码 / 收据编号",
+      btnCheckRec: "查询电子收据",
+      recFoundTitle: "✅ 已找到电子收据记录",
+      recLblCode: "收据编号：",
+      recLblTour: "旅游套餐：",
+      recLblPhone: "联系电话：",
+      recLblMethod: "支付方式：",
+      recLblStatus: "当前状态：",
+      resStatus: "已支付定金",
+      cards: [
+        { tag: "CN 中国 • 北京", price: "15,900 ฿", title: "北京八达岭长城精华游", desc: "世界七大奇迹之一，领略千年雄伟古建筑奇观。", img: "https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=500&q=80" },
+        { tag: "CN 中国 • 北京", price: "16,500 ฿", title: "北京故宫博物院（紫禁城）", desc: "探访明清皇家宫殿建筑群，感受百年历史文化底蕴。", img: "https://images.unsplash.com/photo-1547981609-4b6bfe67ca0b?w=500&q=80" },
+        { tag: "TH 泰国 • 清迈", price: "4,500 ฿", title: "清迈茵他侬山双塔云海", desc: "感受清凉山间云海与双皇佛塔祈福之旅。", img: "https://images.unsplash.com/photo-1528181304800-259b08848526?w=500&q=80" },
+        { tag: "TH 泰国 • 芭提雅", price: "3,200 ฿", title: "芭提雅格兰岛果冻海", desc: "浮潜看珊瑚、漫步洁白沙滩，距离曼谷超近。", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=500&q=80" },
+        { tag: "TH 泰国 • 苏梅岛", price: "6,900 ฿", title: "苏梅岛 & 安通群岛海滨游", desc: "泰国湾海岛天堂，入住海景度假村并出海跳岛。", img: "https://images.unsplash.com/photo-1537956965359-7573183d1f57?w=500&q=80" },
+        { tag: "TH 泰国 • 春武里", price: "2,500 ฿", title: "春武里西昌岛休闲游", desc: "漫步百年阿萨当木桥与海边悬崖秘境。", img: "https://images.unsplash.com/photo-1519046904884-53103b34b206?w=500&q=80" },
+        { tag: "KR 韩国 • 首尔", price: "18,900 ฿", title: "首尔景福宫 & 明洞购物", desc: "身穿传统韩服打卡古宫，畅逛明洞美食商圈。", img: "https://images.unsplash.com/photo-1538485399081-7191377e8241?w=500&q=80" },
+        { tag: "HK 中国香港", price: "17,500 ฿", title: "香港迪士尼 & 太平山顶", desc: "俯瞰维多利亚港绝美夜景，畅玩迪士尼乐园。", img: "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?w=500&q=80" },
+        { tag: "JP 日本 • 东京", price: "25,900 ฿", title: "日本东京 & 富士山之旅", desc: "远眺富士山美景、泡温泉、逛浅草寺与新宿。", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=500&q=80" },
+        { tag: "TW 中国台湾 • 台北", price: "14,900 ฿", title: "台北101 & 九份山城老街", desc: "漫步九份红灯笼山城，登台北101并品尝正宗珍珠奶茶。", img: "https://images.unsplash.com/photo-1470004914212-05527e49370b?w=500&q=80" }
+      ]
+    }
+  };
+
+  function detectLanguage(text) {
+    if (/[\u0E00-\u0E7F]/.test(text)) return 'th';
+    if (/[\u4E00-\u9FFF]/.test(text)) return 'zh';
+    if (/[a-zA-Z]/.test(text)) return 'en';
+    return currentLang;
+  }
+
+  function applyLanguageToUI(lang) {
+    currentLang = lang;
+    const t = i18n[lang];
+
+    document.getElementById('rmBannerTitle').textContent = t.rmBannerTitle;
+    document.getElementById('rmBannerSub').textContent = t.rmBannerSub;
+    document.getElementById('rmBookLabel').innerHTML = t.rmBook;
+    document.getElementById('rmBookTag').textContent = t.rmBookTag;
+    document.getElementById('rmPayLabel').innerHTML = t.rmPay;
+    document.getElementById('rmRecLabel').innerHTML = t.rmRec;
+
+    document.getElementById('titleBooking').textContent = t.titleBooking;
+    document.getElementById('lblSelectTour').textContent = t.lblSelectTour;
+    document.getElementById('lblBookName').textContent = t.lblBookName;
+    document.getElementById('bookName').placeholder = t.phBookName;
+    document.getElementById('lblBookPhone').textContent = t.lblBookPhone;
+    document.getElementById('bookPhone').placeholder = t.phBookPhone;
+    document.getElementById('lblBookDate').textContent = t.lblBookDate;
+    document.getElementById('btnSubmitBooking').textContent = t.btnSubmitBooking;
+
+    const select = document.getElementById('tourSelect');
+    const prevIdx = select.selectedIndex >= 0 ? select.selectedIndex : 0;
+    select.innerHTML = t.cards.map((c, idx) =>
+      `<option value="${c.title}" ${idx === prevIdx ? 'selected' : ''}>${c.title} (${c.price})</option>`
+    ).join('');
+
+    document.getElementById('titlePayment').textContent = t.titlePayment;
+    document.getElementById('lblChoosePay').textContent = t.lblChoosePay;
+    document.getElementById('tabCredit').textContent = t.tabCredit;
+    document.getElementById('ppDeposit').textContent = t.depositText;
+    document.getElementById('tmDeposit').textContent = t.depositText;
+    document.getElementById('ccTitle').textContent = t.ccTitle;
+    document.getElementById('ccNum').textContent = t.ccNum;
+    document.getElementById('ccExp').textContent = t.ccExp;
+    document.getElementById('ccDeposit').textContent = t.ccDeposit;
+    document.getElementById('btnConfirmPay').textContent = t.btnConfirmPay;
+
+    document.getElementById('titleReceipt').textContent = t.titleReceipt;
+    document.getElementById('recHint').innerHTML = t.recHint;
+    document.getElementById('lblSearchRec').textContent = t.lblSearchRec;
+    document.getElementById('btnCheckRec').textContent = t.btnCheckRec;
+    document.getElementById('recFoundTitle').textContent = t.recFoundTitle;
+    document.getElementById('recLblCode').textContent = t.recLblCode;
+    document.getElementById('recLblTour').textContent = t.recLblTour;
+    document.getElementById('recLblPhone').textContent = t.recLblPhone;
+    document.getElementById('recLblMethod').textContent = t.recLblMethod;
+    document.getElementById('recLblStatus').textContent = t.recLblStatus;
+  }
+
+  function getTimeNow() {
+    const now = new Date();
+    return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+  }
+
+  function appendUserMsg(text) {
+    const row = document.createElement('div');
+    row.className = 'msg-row user';
+    row.innerHTML = `<span class="time">${getTimeNow()}</span><div class="bubble">${text}</div>`;
+    chatBody.appendChild(row);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function appendBotMsg(htmlText) {
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+    row.innerHTML = `${botAvatarHTML}<div class="bubble">${htmlText}</div>`;
+    chatBody.appendChild(row);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function renderTourCards(lang, keyword = '') {
+    const t = i18n[lang];
+    let list = t.cards;
+    if (keyword) {
+      const kw = keyword.toLowerCase();
+      const filtered = t.cards.filter(c =>
+        c.title.toLowerCase().includes(kw) ||
+        c.tag.toLowerCase().includes(kw) ||
+        c.desc.toLowerCase().includes(kw)
+      );
+      if (filtered.length > 0) list = filtered;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'msg-row bot';
+
+    const carousel = document.createElement('div');
+    carousel.className = 'carousel-wrapper';
+
+    list.forEach((c, idx) => {
+      const origIndex = t.cards.indexOf(c);
+      const card = document.createElement('div');
+      card.className = 'tour-card';
+      card.innerHTML = `
+        <div class="tour-img-box">
+          <img src="${c.img}" alt="${c.title}" onerror="this.src='https://placehold.co/470x300/e2e8f0/1e293b?text=Smart+Travel'">
+          <span class="badge-country">${c.tag}</span>
+          <span class="badge-price">${c.price}</span>
+        </div>
+        <div class="tour-info">
+          <div class="tour-title">${c.title}</div>
+          <div class="tour-desc">${c.desc}</div>
+        </div>
+        <button class="tour-btn" onclick="quickBook(${origIndex >= 0 ? origIndex : idx})">${t.btnText}</button>
+      `;
+      carousel.appendChild(card);
+    });
+
+    row.innerHTML = botAvatarHTML;
+    row.appendChild(carousel);
+    chatBody.appendChild(row);
+    chatBody.scrollTop = chatBody.scrollHeight;
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    const detected = detectLanguage(text);
+    applyLanguageToUI(detected);
+
+    appendUserMsg(text);
+    input.value = '';
+
+    setTimeout(() => {
+      appendBotMsg(i18n[detected].greeting);
+      renderTourCards(detected, text);
+    }, 350);
+  }
+
+  function showAllTours() {
+    appendBotMsg(i18n[currentLang].greeting);
+    renderTourCards(currentLang);
+  }
+
+  function toggleMenu() {
+    const menu = document.getElementById('richMenu');
+    const arrow = document.getElementById('menuArrow');
+    menu.classList.toggle('open');
+    arrow.textContent = menu.classList.contains('open') ? '▼' : '▲';
+  }
+
+  function openPage(pageName) {
+    closePage();
+    document.getElementById('page-' + pageName).classList.add('active');
+    if (pageName === 'payment') {
+      startQrTimer();
+    }
+  }
+
+  function closePage() {
+    document.querySelectorAll('.page-modal').forEach(p => p.classList.remove('active'));
+    if (qrTimerInterval) clearInterval(qrTimerInterval);
+  }
+
+  function startQrTimer() {
+    if (qrTimerInterval) clearInterval(qrTimerInterval);
+    qrCountdownSec = 899;
+    const updateLabel = () => {
+      const m = String(Math.floor(qrCountdownSec / 60)).padStart(2, '0');
+      const s = String(qrCountdownSec % 60).padStart(2, '0');
+      const el = document.getElementById('qrTimerText');
+      if (el) {
+        el.textContent = currentLang === 'th'
+          ? `⏳ QR Code หมดอายุใน ${m}:${s} นาที • REF: ${lastReceipt.code}`
+          : (currentLang === 'zh'
+            ? `⏳ 二维码将在 ${m}:${s} 后过期 • 参考号: ${lastReceipt.code}`
+            : `⏳ QR expires in ${m}:${s} • REF: ${lastReceipt.code}`);
+      }
+      if (qrCountdownSec > 0) qrCountdownSec--;
+    };
+    updateLabel();
+    qrTimerInterval = setInterval(updateLabel, 1000);
+  }
+
+  function copyText(text, btnEl) {
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+
+    const orig = btnEl.textContent;
+    btnEl.textContent = currentLang === 'th' ? '✅ คัดลอกแล้ว!' : (currentLang === 'zh' ? '✅ 已复制！' : '✅ Copied!');
+    setTimeout(() => { btnEl.textContent = orig; }, 1500);
+  }
+
+  function updateCardPreview() {
+    const numInput = document.getElementById('ccCardNumInput');
+    let digits = numInput.value.replace(/\D/g, '').slice(0, 16);
+    numInput.value = digits.replace(/(.{4})/g, '$1 ').trim();
+
+    document.getElementById('ccNumPreview').textContent = numInput.value || '•••• •••• •••• ••••';
+    const holder = document.getElementById('ccHolderInput').value.trim().toUpperCase();
+    document.getElementById('ccNamePreview').textContent = holder || 'CARDHOLDER NAME';
+
+    const expInput = document.getElementById('ccExpInput');
+    let expDigits = expInput.value.replace(/\D/g, '').slice(0, 4);
+    if (expDigits.length >= 3) {
+      expInput.value = expDigits.slice(0, 2) + '/' + expDigits.slice(2);
+    }
+    document.getElementById('ccExpPreview').textContent = expInput.value || 'MM/YY';
+
+    const brand = digits.startsWith('4') ? 'VISA' : (digits.startsWith('5') ? 'MASTERCARD' : 'VISA / MASTERCARD');
+    document.getElementById('ccBrandText').textContent = brand;
+  }
+
+  function quickBook(index) {
+    openPage('booking');
+    const select = document.getElementById('tourSelect');
+    if (index >= 0 && index < select.options.length) {
+      select.selectedIndex = index;
+    }
+  }
+
+  // =========================================================================
+  // 📍 ตำแหน่งคำสั่งที่ 3: บันทึกการจองลง Google Sheets เมื่อกดยืนยันการจอง
+  // =========================================================================
+  function submitBooking() {
+    const t = i18n[currentLang];
+    const tour = document.getElementById('tourSelect').value;
+    const name = document.getElementById('bookName').value.trim() || t.defaultCustomer;
+    const phone = document.getElementById('bookPhone').value.trim() || '0812345678';
+    const travelDate = document.getElementById('bookDate').value || new Date().toISOString().split('T')[0];
+    const code = '#TR' + Math.floor(1000 + Math.random() * 9000);
+
+    lastReceipt = {
+      code,
+      tour,
+      phone,
+      method: selectedPayMethod,
+      status: t.resStatus
+    };
+
+    // เรียกใช้ฟังก์ชันส่งข้อมูลไปที่ Google Sheets
+    sendToGoogleSheet({
+      action: 'booking',
+      code: code,
+      tour: tour,
+      name: name,
+      phone: phone,
+      date: travelDate,
+      deposit: 3000,
+      status: 'รอชำระเงินมัดจำ'
+    });
+
+    closePage();
+    appendUserMsg(t.userBookMsg(tour));
+    setTimeout(() => {
+      appendBotMsg(t.botBookReply(name, code, phone));
+    }, 350);
+  }
+
+  function switchPayTab(tabKey, el) {
+    document.querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pay-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('pay-' + tabKey).classList.add('active');
+
+    if (tabKey === 'promptpay') selectedPayMethod = 'PromptPay QR';
+    else if (tabKey === 'truemoney') selectedPayMethod = 'TrueMoney Wallet';
+    else if (tabKey === 'credit') selectedPayMethod = 'Credit / Debit Card';
+    else if (tabKey === 'banking') {
+      const sel = document.querySelector('#pay-banking .bank-item.selected b');
+      selectedPayMethod = sel ? `Mobile Banking (${sel.textContent})` : 'Mobile Banking';
+    }
+  }
+
+  function selectBank(el, bankLabel, accNo) {
+    document.querySelectorAll('#pay-banking .bank-item').forEach(item => {
+      item.classList.remove('selected');
+      item.querySelector('span').style.color = '#cbd5e1';
+      item.querySelector('span').textContent = '●';
+    });
+    el.classList.add('selected');
+    el.querySelector('span').style.color = '#06c755';
+    el.querySelector('span').textContent = '✓';
+    selectedPayMethod = `Mobile Banking (${bankLabel})`;
+    if (accNo) {
+      selectedBankAcc = accNo;
+      const copyBtn = document.getElementById('copyBankBtn');
+      if (copyBtn) copyBtn.textContent = `📋 คัดลอกเลขที่บัญชีธนาคาร (${bankLabel.split('(')[1].replace(')', '')})`;
+    }
+  }
+
+  // =========================================================================
+  // 📍 ตำแหน่งคำสั่งที่ 4: ส่งข้อมูลแจ้งชำระเงินไปอัปเดตใน Google Sheets
+  // =========================================================================
+  function confirmPayment() {
+    const t = i18n[currentLang];
+    const overlay = document.getElementById('payOverlay');
+    const txnRef = 'TXN' + Math.floor(100000 + Math.random() * 900000);
+
+    overlay.classList.add('active');
+
+    setTimeout(() => {
+      overlay.classList.remove('active');
+      lastReceipt.method = `${selectedPayMethod} (${txnRef})`;
+      lastReceipt.status = t.resStatus;
+
+      // เรียกใช้ฟังก์ชันส่งข้อมูลการชำระเงินไปที่ Google Sheets
+      sendToGoogleSheet({
+        action: 'payment',
+        code: lastReceipt.code,
+        tour: lastReceipt.tour,
+        phone: lastReceipt.phone,
+        method: lastReceipt.method,
+        txnRef: txnRef,
+        amount: 3000,
+        status: 'ชำระเงินมัดจำแล้ว'
+      });
+
+      closePage();
+      appendUserMsg(t.userPayMsg(selectedPayMethod));
+      setTimeout(() => {
+        appendBotMsg(t.botPayReply(selectedPayMethod, lastReceipt.code, txnRef));
+      }, 300);
+    }, 1200);
+  }
+
+  // =========================================================================
+  // 📍 ตำแหน่งคำสั่งที่ 5: ดึงข้อมูลใบรับเงิน #TR จาก Google Sheets (GET)
+  // =========================================================================
+  async function checkReceipt() {
+    const t = i18n[currentLang];
+    const q = document.getElementById('searchReceiptInput').value.trim();
+    const resCard = document.getElementById('receiptResult');
+    const btn = document.getElementById('btnCheckRec');
+    const origText = btn.textContent;
+
+    btn.disabled = true;
+    btn.textContent = currentLang === 'th' ? 'กำลังดึงข้อมูลจาก Google Sheets...' : (currentLang === 'zh' ? '正在从 Google Sheets 查询...' : 'Fetching from Google Sheets...');
+
+    let foundRecord = null;
+    if (GOOGLE_SHEET_URL && q) {
+      try {
+        const res = await fetch(`${GOOGLE_SHEET_URL}?query=${encodeURIComponent(q)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && (data.code || data.tour || (Array.isArray(data) && data.length > 0))) {
+            foundRecord = Array.isArray(data) ? data[0] : data;
+          }
+        }
+      } catch (err) {
+        console.warn("Google Sheet Fetch Fallback:", err);
+      }
+    }
+
+    btn.disabled = false;
+    btn.textContent = origText;
+
+    if (foundRecord) {
+      document.getElementById('resCode').textContent = foundRecord.code || lastReceipt.code;
+      document.getElementById('resTour').textContent = foundRecord.tour || lastReceipt.tour;
+      document.getElementById('resPhone').textContent = foundRecord.phone || q || lastReceipt.phone;
+      document.getElementById('resMethod').textContent = foundRecord.method || lastReceipt.method || selectedPayMethod;
+      document.getElementById('resStatus').textContent = foundRecord.status || t.resStatus;
+    } else {
+      document.getElementById('resCode').textContent = q.toUpperCase().startsWith('#TR') ? q.toUpperCase() : lastReceipt.code;
+      document.getElementById('resTour').textContent = lastReceipt.tour;
+      document.getElementById('resPhone').textContent = (q && !q.toUpperCase().startsWith('#TR')) ? q : lastReceipt.phone;
+      document.getElementById('resMethod').textContent = lastReceipt.method || selectedPayMethod;
+      document.getElementById('resStatus').textContent = t.resStatus;
+    }
+
+    resCard.style.display = 'block';
+  }
+
+  window.onload = () => {
+    document.getElementById('qrSlotPromptPay').innerHTML = generateQRSVG('#003d6b', 11);
+    document.getElementById('qrSlotTrueMoney').innerHTML = generateQRSVG('#ea580c', 29);
+    applyLanguageToUI('th');
+    document.getElementById('userInput').focus();
+  };
+</script>
+
+</body>
+</html>
